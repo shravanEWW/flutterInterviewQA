@@ -2748,3 +2748,1668 @@ final name = ref.watch(userProvider.select((user) => user.name));
 - Custom logging with structured metadata (user ID, session ID, device info)
 
 ---
+# Flutter Bonus Interview Questions & Answers (100 Questions)
+
+---
+
+## 🎯 Dart Language Deep Dive
+
+### 1. What is the difference between `List`, `Set`, and `Map` in Dart?
+
+| | `List` | `Set` | `Map` |
+|---|---|---|---|
+| Order | Ordered | Unordered | Unordered (insertion order kept) |
+| Duplicates | Allowed | ❌ Not allowed | Keys unique, values can repeat |
+| Access | By index | By value | By key |
+
+```dart
+List<int> list = [1, 2, 2, 3];       // [1, 2, 2, 3]
+Set<int> set = {1, 2, 2, 3};         // {1, 2, 3}
+Map<String, int> map = {'a': 1, 'b': 2};
+```
+
+---
+
+### 2. What is `cascade notation` (`..`) in Dart?
+
+Cascade notation allows calling multiple methods or setting multiple properties on the same object without repeating the object reference.
+
+```dart
+// Without cascade
+final paint = Paint();
+paint.color = Colors.red;
+paint.strokeWidth = 2.0;
+paint.style = PaintingStyle.fill;
+
+// With cascade
+final paint = Paint()
+  ..color = Colors.red
+  ..strokeWidth = 2.0
+  ..style = PaintingStyle.fill;
+```
+
+---
+
+### 3. What is `factory` constructor in Dart?
+
+A `factory` constructor doesn't always create a new instance — it can return an existing cached instance or a subtype. Useful for singletons and named constructors that return subclasses.
+
+```dart
+class Logger {
+  static final Logger _instance = Logger._internal();
+  factory Logger() => _instance; // always returns same instance
+  Logger._internal();
+}
+```
+
+---
+
+### 4. What is the difference between `abstract class` and `interface` in Dart?
+
+Dart has no `interface` keyword. Any class can act as an interface using `implements`. The difference:
+
+| | `abstract class` | `implements` (interface) |
+|---|---|---|
+| Can have method bodies | ✅ | ❌ (must override all) |
+| `extends` inherits implementation | ✅ | ❌ |
+| Multiple use | Single `extends` | Multiple `implements` |
+
+```dart
+abstract class Animal {
+  void breathe() => print("breathing"); // has implementation
+  void speak(); // abstract
+}
+
+class Dog extends Animal {
+  @override
+  void speak() => print("Woof");
+}
+```
+
+---
+
+### 5. What is `typedef` in Dart?
+
+`typedef` creates a named alias for a function type, making code more readable.
+
+```dart
+typedef IntOperation = int Function(int a, int b);
+
+int add(int a, int b) => a + b;
+int subtract(int a, int b) => a - b;
+
+void calculate(IntOperation op) => print(op(5, 3));
+
+calculate(add);      // 8
+calculate(subtract); // 2
+```
+
+---
+
+### 6. What is `covariant` in Dart?
+
+`covariant` allows overriding a method parameter with a more specific (subtype) type, bypassing Dart's strict type system for that parameter.
+
+```dart
+class Animal {
+  void eat(Animal food) {}
+}
+
+class Cat extends Animal {
+  @override
+  void eat(covariant Cat food) {} // only accepts Cat, not any Animal
+}
+```
+
+---
+
+### 7. What is `Iterable` in Dart?
+
+`Iterable` is a collection that can be iterated lazily — elements are computed on demand. Unlike `List`, it doesn't store all elements in memory at once.
+
+```dart
+Iterable<int> naturals = Iterable.generate(1000000, (i) => i);
+// No memory allocated yet — lazy
+
+final first10 = naturals.take(10).toList(); // only computes 10 values
+```
+
+---
+
+### 8. What is `sync*` and `async*` in Dart?
+
+- `sync*` creates a synchronous generator that yields values lazily
+- `async*` creates an asynchronous generator (returns a `Stream`)
+
+```dart
+// sync* — returns Iterable
+Iterable<int> range(int n) sync* {
+  for (int i = 0; i < n; i++) yield i;
+}
+
+// async* — returns Stream
+Stream<int> countDown(int n) async* {
+  for (int i = n; i >= 0; i--) {
+    yield i;
+    await Future.delayed(Duration(seconds: 1));
+  }
+}
+```
+
+---
+
+### 9. What is `late final` in Dart?
+
+`late final` combines late initialization with immutability — the variable can be set once after declaration, but cannot be reassigned.
+
+```dart
+class Config {
+  late final String apiUrl;
+
+  void init(String url) {
+    apiUrl = url; // set once
+    // apiUrl = "other"; // ERROR: already assigned
+  }
+}
+```
+
+---
+
+### 10. What is `Completer` in Dart?
+
+`Completer` gives manual control over completing a `Future`. Useful when wrapping callback-based APIs into Futures.
+
+```dart
+Future<String> waitForResult() {
+  final completer = Completer<String>();
+
+  someCallbackApi(onSuccess: (val) => completer.complete(val),
+                  onError: (e) => completer.completeError(e));
+
+  return completer.future;
+}
+```
+
+---
+
+## 🧩 Widget Deep Dive
+
+### 11. What is `LayoutBuilder` and when do you use it?
+
+`LayoutBuilder` provides the parent's constraints to the child's build function, allowing the child to adapt its layout based on available space.
+
+```dart
+LayoutBuilder(
+  builder: (context, constraints) {
+    if (constraints.maxWidth > 600) {
+      return WideLayout();
+    }
+    return NarrowLayout();
+  },
+)
+```
+
+---
+
+### 12. What is `ValueListenableBuilder`?
+
+`ValueListenableBuilder` rebuilds only when a `ValueNotifier`'s value changes — a lightweight alternative to `setState` or full state management for simple local state.
+
+```dart
+final counter = ValueNotifier<int>(0);
+
+ValueListenableBuilder<int>(
+  valueListenable: counter,
+  builder: (context, value, child) => Text("Count: $value"),
+)
+
+// Update
+counter.value++;
+```
+
+---
+
+### 13. What is `AnimatedBuilder`?
+
+`AnimatedBuilder` rebuilds its subtree whenever an `Animation` ticks, keeping animation logic separate from widget structure.
+
+```dart
+AnimatedBuilder(
+  animation: _controller,
+  builder: (context, child) => Transform.rotate(
+    angle: _controller.value * 2 * pi,
+    child: child,
+  ),
+  child: const Icon(Icons.refresh), // built once, not on every tick
+)
+```
+
+---
+
+### 14. What is the difference between `GestureDetector` and `InkWell`?
+
+| | `GestureDetector` | `InkWell` |
+|---|---|---|
+| Ripple effect | ❌ | ✅ Material ripple |
+| Gesture types | All gestures | Tap, double-tap, long-press |
+| Material design | ❌ | ✅ |
+| Performance | Lighter | Slightly heavier |
+
+---
+
+### 15. What is `Visibility` widget?
+
+`Visibility` controls whether a widget is shown or hidden — with options for how it behaves when hidden.
+
+```dart
+Visibility(
+  visible: isLoggedIn,
+  maintainSize: true,    // keeps space even when hidden
+  maintainAnimation: true,
+  child: Text("Welcome!"),
+)
+```
+
+`Offstage` is similar but always maintains layout space.
+
+---
+
+### 16. What is `FutureBuilder`?
+
+`FutureBuilder` builds UI based on the state of a `Future` — automatically handles loading, data, and error states.
+
+```dart
+FutureBuilder<User>(
+  future: fetchUser(),
+  builder: (context, snapshot) {
+    if (snapshot.connectionState == ConnectionState.waiting) {
+      return CircularProgressIndicator();
+    } else if (snapshot.hasError) {
+      return Text("Error: ${snapshot.error}");
+    }
+    return Text("Hello ${snapshot.data!.name}");
+  },
+)
+```
+
+> Avoid creating the Future inside `build()` — it recreates on every rebuild. Create it in `initState()`.
+
+---
+
+### 17. What is `NotificationListener`?
+
+`NotificationListener` listens to notifications bubbling up the widget tree — like scroll events — without needing a `ScrollController`.
+
+```dart
+NotificationListener<ScrollNotification>(
+  onNotification: (notification) {
+    if (notification is ScrollEndNotification) print("Scroll ended");
+    return false; // false = allow notification to continue bubbling
+  },
+  child: ListView(...),
+)
+```
+
+---
+
+### 18. What is `AbsorbPointer` and `IgnorePointer`?
+
+Both prevent touch events from reaching their subtree:
+
+| | `AbsorbPointer` | `IgnorePointer` |
+|---|---|---|
+| Absorbs touches | ✅ (stops propagation) | ❌ (passes through to widgets behind) |
+| Use case | Disable interaction | Let parent or underlying widget handle it |
+
+---
+
+### 19. What is `ClipRRect` and when do you use it?
+
+`ClipRRect` clips its child with rounded rectangle corners — commonly used for rounded images, cards, and containers.
+
+```dart
+ClipRRect(
+  borderRadius: BorderRadius.circular(12),
+  child: Image.network(url, width: 100, height: 100, fit: BoxFit.cover),
+)
+```
+
+---
+
+### 20. What is `InteractiveViewer`?
+
+`InteractiveViewer` adds pan and zoom (pinch-to-zoom) gesture support to any widget without manual gesture handling.
+
+```dart
+InteractiveViewer(
+  minScale: 0.5,
+  maxScale: 4.0,
+  child: Image.asset('assets/map.png'),
+)
+```
+
+---
+
+## 🎨 Animations
+
+### 21. What are the types of animations in Flutter?
+
+- **Implicit animations** — `AnimatedContainer`, `AnimatedOpacity`, `TweenAnimationBuilder` — automatic, simple
+- **Explicit animations** — `AnimationController` + `Tween` — full control
+- **Hero animations** — shared element transitions between routes
+- **Physics-based** — `SpringSimulation`, `GravitySimulation`
+- **Lottie/Rive** — complex pre-built animations
+
+---
+
+### 22. What is `AnimationController`?
+
+`AnimationController` drives animations by generating values between 0.0 and 1.0 over time. It requires a `TickerProvider` (use `SingleTickerProviderStateMixin`).
+
+```dart
+late AnimationController _controller;
+
+@override
+void initState() {
+  super.initState();
+  _controller = AnimationController(
+    vsync: this,
+    duration: Duration(milliseconds: 500),
+  )..repeat(reverse: true);
+}
+
+@override
+void dispose() {
+  _controller.dispose();
+  super.dispose();
+}
+```
+
+---
+
+### 23. What is a `Tween`?
+
+A `Tween` defines the range of values an animation interpolates between. It maps the 0.0–1.0 animation value to a specific value range.
+
+```dart
+final animation = Tween<double>(begin: 0, end: 300)
+    .animate(_controller);
+
+// Color tween
+final colorAnim = ColorTween(begin: Colors.red, end: Colors.blue)
+    .animate(_controller);
+```
+
+---
+
+### 24. What is `Hero` animation?
+
+`Hero` animates a shared widget between two routes — the widget appears to "fly" from one screen to the other. Both widgets must share the same `tag`.
+
+```dart
+// Screen 1
+Hero(tag: 'product-image', child: Image.asset('product.png'))
+
+// Screen 2
+Hero(tag: 'product-image', child: Image.asset('product.png'))
+```
+
+---
+
+### 25. What is `TweenAnimationBuilder`?
+
+`TweenAnimationBuilder` is an implicit animation widget that animates between values whenever the target value changes — no `AnimationController` needed.
+
+```dart
+TweenAnimationBuilder<double>(
+  tween: Tween(begin: 0, end: _targetSize),
+  duration: Duration(milliseconds: 300),
+  builder: (context, value, child) => SizedBox(width: value, height: value, child: child),
+  child: const Icon(Icons.star),
+)
+```
+
+---
+
+## 🗺 Maps & Location
+
+### 26. How Do You Integrate Google Maps in Flutter?
+
+Use `google_maps_flutter` package:
+
+```dart
+GoogleMap(
+  initialCameraPosition: CameraPosition(
+    target: LatLng(19.076, 72.877),
+    zoom: 14,
+  ),
+  markers: {
+    Marker(markerId: MarkerId('home'), position: LatLng(19.076, 72.877)),
+  },
+  onMapCreated: (controller) => _mapController = controller,
+)
+```
+
+Also add API key in `AndroidManifest.xml` and `AppDelegate.swift`.
+
+---
+
+### 27. How Do You Get Current Location?
+
+Use `geolocator` package:
+
+```dart
+final permission = await Geolocator.requestPermission();
+if (permission == LocationPermission.granted) {
+  final position = await Geolocator.getCurrentPosition(
+    desiredAccuracy: LocationAccuracy.high,
+  );
+  print('${position.latitude}, ${position.longitude}');
+}
+```
+
+---
+
+### 28. How Do You Track Live Location?
+
+```dart
+Geolocator.getPositionStream(
+  locationSettings: LocationSettings(accuracy: LocationAccuracy.high, distanceFilter: 10),
+).listen((Position position) {
+  // update map marker
+  _updateMarker(LatLng(position.latitude, position.longitude));
+});
+```
+
+---
+
+## 🔔 Notifications
+
+### 29. How Do You Show Local Notifications?
+
+Use `flutter_local_notifications`:
+
+```dart
+final plugin = FlutterLocalNotificationsPlugin();
+
+// Initialize
+await plugin.initialize(InitializationSettings(
+  android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+  iOS: DarwinInitializationSettings(),
+));
+
+// Show notification
+await plugin.show(
+  0, 'Title', 'Body',
+  NotificationDetails(android: AndroidNotificationDetails('channel_id', 'channel_name')),
+);
+```
+
+---
+
+### 30. How Do You Schedule a Notification?
+
+```dart
+await plugin.zonedSchedule(
+  0, 'Reminder', 'Don\'t forget!',
+  tz.TZDateTime.now(tz.local).add(Duration(hours: 1)),
+  NotificationDetails(android: AndroidNotificationDetails('id', 'name')),
+  androidAllowWhileIdle: true,
+  uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
+);
+```
+
+---
+
+## 🔐 Security
+
+### 31. How Do You Implement Biometric Authentication?
+
+Use `local_auth` package:
+
+```dart
+final auth = LocalAuthentication();
+final canCheck = await auth.canCheckBiometrics;
+
+if (canCheck) {
+  final authenticated = await auth.authenticate(
+    localizedReason: 'Authenticate to access the app',
+    options: AuthenticationOptions(biometricOnly: true),
+  );
+  if (authenticated) navigateToHome();
+}
+```
+
+---
+
+### 32. What is SSL Pinning and How Do You Implement It?
+
+SSL pinning validates the server's certificate against a known value, preventing man-in-the-middle attacks.
+
+```dart
+// With dio + http_certificate_pinning
+final securityContext = SecurityContext();
+securityContext.setTrustedCertificatesBytes(certBytes);
+
+final httpClient = HttpClient(context: securityContext);
+```
+
+Or use `dio_certificate_pinning` package for Dio-based pinning.
+
+---
+
+### 33. How Do You Obfuscate Flutter Code?
+
+```bash
+flutter build apk --obfuscate --split-debug-info=./debug-info
+```
+
+This renames classes, methods, and fields to meaningless names in the release binary. Store `debug-info` to decode crash stack traces later.
+
+---
+
+## 🧭 GoRouter Advanced
+
+### 34. How Do You Implement Route Guards with GoRouter?
+
+```dart
+GoRouter(
+  redirect: (context, state) {
+    final isLoggedIn = authService.isLoggedIn;
+    final isLoginPage = state.matchedLocation == '/login';
+
+    if (!isLoggedIn && !isLoginPage) return '/login';
+    if (isLoggedIn && isLoginPage) return '/home';
+    return null; // no redirect
+  },
+  routes: [...]
+)
+```
+
+---
+
+### 35. How Do You Implement Nested Navigation with GoRouter?
+
+```dart
+GoRoute(
+  path: '/home',
+  builder: (_, __) => HomeScreen(),
+  routes: [
+    GoRoute(path: 'profile', builder: (_, __) => ProfileScreen()),
+    GoRoute(path: 'settings', builder: (_, __) => SettingsScreen()),
+  ],
+)
+
+// Navigate to nested route
+context.go('/home/profile');
+```
+
+---
+
+## 🧱 Riverpod Advanced
+
+### 36. What is `StateNotifier` in Riverpod?
+
+`StateNotifier` manages immutable state and exposes methods to update it. It's the recommended way to handle complex state in Riverpod.
+
+```dart
+class CartNotifier extends StateNotifier<List<Item>> {
+  CartNotifier() : super([]);
+
+  void addItem(Item item) => state = [...state, item];
+  void removeItem(String id) => state = state.where((i) => i.id != id).toList();
+}
+
+final cartProvider = StateNotifierProvider<CartNotifier, List<Item>>(
+  (ref) => CartNotifier(),
+);
+```
+
+---
+
+### 37. What is `AsyncNotifier` in Riverpod 2.0?
+
+`AsyncNotifier` is the async version of `Notifier` introduced in Riverpod 2.0 — handles async state with `AsyncValue` built in.
+
+```dart
+class UserNotifier extends AsyncNotifier<User> {
+  @override
+  Future<User> build() => ref.read(apiProvider).fetchUser();
+
+  Future<void> updateName(String name) async {
+    state = AsyncLoading();
+    state = await AsyncValue.guard(() => ref.read(apiProvider).updateName(name));
+  }
+}
+```
+
+---
+
+### 38. What is `ref.invalidate()` in Riverpod?
+
+`ref.invalidate()` forces a provider to recompute its value on the next read — useful for refreshing data.
+
+```dart
+// Refresh user data
+ref.invalidate(userProvider);
+
+// Immediately rebuild listening widgets
+ref.invalidate(cartProvider);
+```
+
+---
+
+### 39. What is `ref.listen()` in Riverpod?
+
+`ref.listen()` reacts to state changes without rebuilding the widget — useful for showing dialogs, snackbars, or navigation on state change.
+
+```dart
+ref.listen<AsyncValue<void>>(loginProvider, (prev, next) {
+  next.whenOrNull(
+    error: (e, _) => showSnackBar(context, "Login failed"),
+    data: (_) => context.go('/home'),
+  );
+});
+```
+
+---
+
+### 40. What is `family` modifier in Riverpod?
+
+`family` creates a parameterized provider — a provider that takes an argument to produce different instances.
+
+```dart
+final userProvider = FutureProvider.family<User, String>((ref, userId) {
+  return ref.read(apiProvider).getUser(userId);
+});
+
+// Usage
+final user = ref.watch(userProvider('user-123'));
+```
+
+---
+
+## 🧊 Freezed Package
+
+### 41. What is `freezed` and why use it?
+
+`freezed` is a code generation package for creating immutable data classes with:
+- `copyWith` method
+- Value equality (`==` and `hashCode`)
+- Pattern matching (`when`, `map`)
+- Union types
+
+```dart
+@freezed
+class User with _$User {
+  const factory User({required String name, required int age}) = _User;
+}
+
+final user = User(name: 'Alice', age: 30);
+final updated = user.copyWith(age: 31);
+```
+
+---
+
+### 42. How Do You Create Union Types with `freezed`?
+
+```dart
+@freezed
+class ApiState<T> with _$ApiState<T> {
+  const factory ApiState.loading() = _Loading;
+  const factory ApiState.success(T data) = _Success;
+  const factory ApiState.error(String message) = _Error;
+}
+
+// Pattern matching
+state.when(
+  loading: () => CircularProgressIndicator(),
+  success: (data) => Text("$data"),
+  error: (msg) => Text(msg),
+)
+```
+
+---
+
+## 🔄 Bloc Advanced
+
+### 43. What is `BlocObserver`?
+
+`BlocObserver` is a global observer that intercepts all Bloc/Cubit events, state transitions, and errors — useful for logging and analytics.
+
+```dart
+class AppBlocObserver extends BlocObserver {
+  @override
+  void onTransition(Bloc bloc, Transition transition) {
+    super.onTransition(bloc, transition);
+    print('${bloc.runtimeType}: ${transition.event} → ${transition.nextState}');
+  }
+
+  @override
+  void onError(BlocBase bloc, Object error, StackTrace stackTrace) {
+    print('${bloc.runtimeType} error: $error');
+    super.onError(bloc, error, stackTrace);
+  }
+}
+
+// Register in main()
+Bloc.observer = AppBlocObserver();
+```
+
+---
+
+### 44. What is `buildWhen` in `BlocBuilder`?
+
+`buildWhen` controls when `BlocBuilder` rebuilds — rebuild only when relevant state changes.
+
+```dart
+BlocBuilder<UserBloc, UserState>(
+  buildWhen: (previous, current) => previous.name != current.name,
+  builder: (context, state) => Text(state.name),
+)
+```
+
+---
+
+### 45. What is `MultiBlocProvider`?
+
+`MultiBlocProvider` provides multiple Blocs/Cubits to the widget tree in a single, clean widget instead of nesting multiple `BlocProvider`s.
+
+```dart
+MultiBlocProvider(
+  providers: [
+    BlocProvider(create: (_) => AuthBloc()),
+    BlocProvider(create: (_) => CartBloc()),
+    BlocProvider(create: (_) => UserBloc()),
+  ],
+  child: MyApp(),
+)
+```
+
+---
+
+## 🌍 Internationalization (i18n)
+
+### 46. How Do You Implement Localization in Flutter?
+
+```yaml
+# pubspec.yaml
+dependencies:
+  flutter_localizations:
+    sdk: flutter
+  intl: any
+
+flutter:
+  generate: true
+```
+
+```dart
+MaterialApp(
+  localizationsDelegates: AppLocalizations.localizationsDelegates,
+  supportedLocales: AppLocalizations.supportedLocales,
+)
+
+// Usage
+Text(AppLocalizations.of(context)!.helloWorld)
+```
+
+---
+
+### 47. How Do You Change App Language Dynamically?
+
+Store locale in state and pass to `MaterialApp`:
+
+```dart
+final localeProvider = StateProvider<Locale>((ref) => Locale('en'));
+
+MaterialApp(
+  locale: ref.watch(localeProvider),
+  ...
+)
+
+// Change language
+ref.read(localeProvider.notifier).state = Locale('ar');
+```
+
+---
+
+## 🎯 Custom Widgets & Painting
+
+### 48. What is `CustomPainter`?
+
+`CustomPainter` allows drawing arbitrary 2D graphics on a canvas using the `Canvas` API — for custom charts, shapes, drawings.
+
+```dart
+class CirclePainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()..color = Colors.blue;
+    canvas.drawCircle(size.center(Offset.zero), 50, paint);
+  }
+
+  @override
+  bool shouldRepaint(CustomPainter old) => false;
+}
+
+CustomPaint(painter: CirclePainter(), child: SizedBox(width: 200, height: 200))
+```
+
+---
+
+### 49. What is `CustomSingleChildLayout`?
+
+`CustomSingleChildLayout` allows custom positioning and sizing of a single child widget using a `SingleChildLayoutDelegate`.
+
+```dart
+class CenteredAboveDelegate extends SingleChildLayoutDelegate {
+  @override
+  Offset getPositionForChild(Size size, Size childSize) =>
+      Offset((size.width - childSize.width) / 2, size.height - childSize.height - 20);
+
+  @override
+  bool shouldRelayout(covariant SingleChildLayoutDelegate old) => false;
+}
+```
+
+---
+
+### 50. How Do You Create a Shimmer Loading Effect?
+
+Use the `shimmer` package or build manually:
+
+```dart
+// Using shimmer package
+Shimmer.fromColors(
+  baseColor: Colors.grey[300]!,
+  highlightColor: Colors.grey[100]!,
+  child: Container(width: 200, height: 20, color: Colors.white),
+)
+```
+
+---
+
+## 📦 Package Development
+
+### 51. How Do You Create a Flutter Package?
+
+```bash
+flutter create --template=package my_package
+```
+
+Structure:
+```
+my_package/
+  lib/
+    my_package.dart      # public API
+    src/
+      implementation.dart
+  test/
+  pubspec.yaml
+  README.md
+```
+
+---
+
+### 52. What is the Difference Between a Package and a Plugin?
+
+| | Package | Plugin |
+|---|---|---|
+| Contains | Dart code only | Dart + native code |
+| Platform access | ❌ | ✅ Android/iOS |
+| Examples | `dio`, `freezed` | `camera`, `geolocator` |
+
+---
+
+### 53. How Do You Publish a Package to pub.dev?
+
+```bash
+dart pub publish --dry-run  # check for issues first
+dart pub publish            # publish
+```
+
+Requirements: valid `pubspec.yaml`, `README.md`, `CHANGELOG.md`, `LICENSE`, and passing `dart pub publish --dry-run`.
+
+---
+
+## 🖥 Flutter Web & Desktop
+
+### 54. How Do You Make a Flutter App Responsive for Web?
+
+```dart
+// Breakpoint-based layout
+final width = MediaQuery.of(context).size.width;
+
+if (width >= 1200) return DesktopLayout();
+if (width >= 600) return TabletLayout();
+return MobileLayout();
+```
+
+Use `flutter_adaptive_scaffold` or `responsive_framework` for production-grade responsiveness.
+
+---
+
+### 55. What are the Main Differences in Flutter Web vs Mobile?
+
+- No native gestures (right-click, scroll wheel, hover)
+- URL routing matters — GoRouter needed
+- No camera/file system access without browser permission
+- Performance: DOM mode vs CanvasKit renderer
+- `html` package required for web-specific APIs
+- Fonts must be loaded explicitly
+
+---
+
+### 56. What is CanvasKit vs HTML Renderer in Flutter Web?
+
+| | HTML Renderer | CanvasKit |
+|---|---|---|
+| Size | Smaller bundle | Larger (+2MB) |
+| Fidelity | Lower (browser rendering) | Pixel-perfect |
+| Performance | Better for simple UIs | Better for complex UIs |
+| Fonts | Platform fonts | Embedded fonts |
+
+```bash
+flutter build web --web-renderer canvaskit
+flutter build web --web-renderer html
+```
+
+---
+
+## 🔧 DevTools & Debugging
+
+### 57. What Can You Do with Flutter DevTools?
+
+- **Widget Inspector** — explore widget tree, highlight repaints
+- **Performance** — frame timeline, identify jank
+- **Memory** — heap usage, detect leaks
+- **CPU Profiler** — identify expensive operations
+- **Network** — inspect HTTP requests (with `dio_log_interceptor`)
+- **Debugger** — breakpoints, step through code
+- **Logging** — structured log viewer
+
+---
+
+### 58. How Do You Find Memory Leaks in Flutter?
+
+1. Open DevTools → Memory tab
+2. Take a heap snapshot before and after a suspected leak
+3. Compare snapshots for retained objects that shouldn't exist
+4. Look for `StreamSubscription`, `AnimationController`, `Timer` not disposed
+5. Use `LeakTracker` package for automated leak detection
+
+---
+
+### 59. What is `debugPrint` vs `print` in Flutter?
+
+`debugPrint` throttles output to avoid Android's logcat buffer overflow and only outputs in debug mode. Prefer `debugPrint` over `print` in Flutter apps.
+
+```dart
+debugPrint("This is safe for long outputs");
+```
+
+---
+
+### 60. How Do You Use Breakpoints Effectively in Flutter?
+
+- Use conditional breakpoints for specific values
+- Use `debugger()` statement in code for programmatic breakpoints
+- Use watch expressions in DevTools
+- Add `assert()` for development-time checks
+
+```dart
+import 'dart:developer';
+debugger(when: count > 10); // breaks only when condition is true
+```
+
+---
+
+## 🔗 Deep Linking & App Links
+
+### 61. Difference between Deep Links, App Links, and Universal Links?
+
+| | Deep Links | App Links (Android) | Universal Links (iOS) |
+|---|---|---|---|
+| Protocol | Custom scheme (`myapp://`) | HTTPS | HTTPS |
+| Fallback to browser | ❌ | ✅ | ✅ |
+| Verification required | ❌ | ✅ (assetlinks.json) | ✅ (apple-app-site-association) |
+| Security | Low | High | High |
+
+---
+
+### 62. How Do You Handle Deep Links in Flutter?
+
+```dart
+// With GoRouter — auto-handles deep links
+GoRouter(
+  initialLocation: '/',
+  routes: [
+    GoRoute(path: '/product/:id', builder: (_, state) =>
+      ProductScreen(id: state.pathParameters['id']!)),
+  ],
+)
+```
+
+Add intent filters (Android) and URL schemes (iOS) in native config files.
+
+---
+
+## 🧵 Concurrency & Isolates
+
+### 63. What is `compute()` and When Should You Use It?
+
+`compute()` runs a function in a separate isolate and returns the result. Use it for CPU-heavy work that would block the UI thread.
+
+```dart
+// Parse large JSON on a background isolate
+List<User> users = await compute(parseUsers, jsonString);
+
+// The function must be top-level or static
+List<User> parseUsers(String json) => (jsonDecode(json) as List)
+    .map((e) => User.fromJson(e))
+    .toList();
+```
+
+---
+
+### 64. What is `Isolate.run()` in Modern Dart?
+
+`Isolate.run()` (Dart 2.19+) is a simpler alternative to `compute()` — runs any function in an isolate with less boilerplate.
+
+```dart
+final result = await Isolate.run(() {
+  return heavyComputation(); // runs in separate isolate
+});
+```
+
+---
+
+### 65. How Do Isolates Communicate?
+
+Isolates communicate via `SendPort` and `ReceivePort` — they pass messages, not shared memory.
+
+```dart
+final receivePort = ReceivePort();
+await Isolate.spawn((sendPort) {
+  sendPort.send("Hello from isolate!");
+}, receivePort.sendPort);
+
+receivePort.listen((message) => print(message));
+```
+
+---
+
+## 📲 Platform-Specific UI
+
+### 66. How Do You Show Platform-Specific Widgets?
+
+```dart
+import 'dart:io';
+
+Widget buildDialog() {
+  if (Platform.isIOS) {
+    return CupertinoAlertDialog(title: Text("Alert"), ...);
+  }
+  return AlertDialog(title: Text("Alert"), ...);
+}
+
+// Or check theme
+final isIOS = Theme.of(context).platform == TargetPlatform.iOS;
+```
+
+---
+
+### 67. What is `CupertinoApp` vs `MaterialApp`?
+
+| | `MaterialApp` | `CupertinoApp` |
+|---|---|---|
+| Design | Google Material | Apple Human Interface |
+| Default widgets | Material widgets | Cupertino (iOS-style) widgets |
+| Platform feel | Android-native | iOS-native |
+
+`flutter/cupertino.dart` provides `CupertinoButton`, `CupertinoNavigationBar`, `CupertinoTabBar`, etc.
+
+---
+
+## 🗃 GetIt & Service Locator
+
+### 68. What is `get_it` and How Do You Use It?
+
+`get_it` is a service locator for dependency injection — register dependencies once and access them anywhere without context.
+
+```dart
+final getIt = GetIt.instance;
+
+// Register
+getIt.registerSingleton<ApiService>(ApiService());
+getIt.registerFactory<UserRepository>(() => UserRepositoryImpl(getIt()));
+
+// Access anywhere
+final api = getIt<ApiService>();
+```
+
+---
+
+### 69. What is the Difference Between `registerSingleton`, `registerLazySingleton`, and `registerFactory`?
+
+| | Description |
+|---|---|
+| `registerSingleton` | Creates instance immediately, reuses same instance |
+| `registerLazySingleton` | Creates instance only when first requested, then reuses |
+| `registerFactory` | Creates a new instance every time it's requested |
+
+---
+
+## 🧹 Code Quality
+
+### 70. What Linting Rules Do You Follow in Flutter?
+
+Use `flutter_lints` (official) or `very_good_analysis` (strict):
+
+```yaml
+# analysis_options.yaml
+include: package:flutter_lints/flutter.yaml
+
+linter:
+  rules:
+    prefer_const_constructors: true
+    avoid_print: true
+    prefer_single_quotes: true
+```
+
+---
+
+### 71. What is the `analysis_options.yaml` File?
+
+It configures the Dart analyzer — enabling/disabling lint rules, setting error severity, and excluding files from analysis.
+
+---
+
+### 72. What is `dart fix` and `dart format`?
+
+- `dart format .` — auto-formats all Dart files to standard style
+- `dart fix --apply` — automatically applies lint suggestions and code fixes
+
+These are typically run in CI pipelines to enforce code style.
+
+---
+
+## 📡 WebSockets
+
+### 73. How Do You Implement WebSocket in Flutter?
+
+```dart
+import 'dart:io';
+
+final socket = await WebSocket.connect('wss://api.example.com/ws');
+
+// Listen
+socket.listen(
+  (data) => print("Received: $data"),
+  onDone: () => print("Connection closed"),
+  onError: (e) => print("Error: $e"),
+);
+
+// Send
+socket.add(jsonEncode({'type': 'subscribe', 'channel': 'orders'}));
+
+// Close
+socket.close();
+```
+
+---
+
+### 74. What is `web_socket_channel` Package?
+
+`web_socket_channel` is the official Flutter-compatible WebSocket package that works on both mobile and web.
+
+```dart
+final channel = WebSocketChannel.connect(Uri.parse('wss://echo.websocket.org'));
+
+channel.stream.listen((message) => print(message));
+channel.sink.add('Hello!');
+channel.sink.close();
+```
+
+---
+
+## 🖼 Image Handling
+
+### 75. How Do You Pick an Image from Gallery/Camera?
+
+Use `image_picker` package:
+
+```dart
+final picker = ImagePicker();
+
+// From gallery
+final image = await picker.pickImage(source: ImageSource.gallery);
+
+// From camera
+final photo = await picker.pickImage(source: ImageSource.camera, imageQuality: 80);
+
+if (image != null) {
+  final file = File(image.path);
+}
+```
+
+---
+
+### 76. How Do You Crop an Image in Flutter?
+
+Use `image_cropper` package:
+
+```dart
+final cropped = await ImageCropper().cropImage(
+  sourcePath: imagePath,
+  aspectRatio: CropAspectRatio(ratioX: 1, ratioY: 1),
+  uiSettings: [
+    AndroidUiSettings(toolbarTitle: 'Crop Image'),
+    IOSUiSettings(title: 'Crop Image'),
+  ],
+);
+```
+
+---
+
+### 77. How Do You Display SVG Images in Flutter?
+
+Use `flutter_svg` package:
+
+```dart
+SvgPicture.asset('assets/icon.svg', width: 48, height: 48)
+SvgPicture.network('https://example.com/icon.svg')
+```
+
+---
+
+## 📋 Forms & Validation
+
+### 78. How Do You Validate Forms in Flutter?
+
+```dart
+final _formKey = GlobalKey<FormState>();
+
+Form(
+  key: _formKey,
+  child: TextFormField(
+    validator: (value) {
+      if (value == null || value.isEmpty) return 'Required';
+      if (!value.contains('@')) return 'Invalid email';
+      return null;
+    },
+  ),
+)
+
+// Validate on submit
+if (_formKey.currentState!.validate()) {
+  _formKey.currentState!.save();
+}
+```
+
+---
+
+### 79. What is `AutovalidateMode` in Flutter Forms?
+
+Controls when form fields auto-validate:
+- `disabled` — never auto-validates
+- `onUserInteraction` — validates after first user input
+- `always` — validates on every rebuild
+
+```dart
+TextFormField(autovalidateMode: AutovalidateMode.onUserInteraction, ...)
+```
+
+---
+
+### 80. How Do You Mask Input in a TextField?
+
+Use `flutter_multi_formatter` or `mask_text_input_formatter`:
+
+```dart
+MaskedTextController(mask: '000-000-0000') // phone mask
+
+// Or with input formatter
+TextFormField(
+  inputFormatters: [
+    MaskTextInputFormatter(mask: '##/##/####', filter: {'#': RegExp(r'\d')}),
+  ],
+)
+```
+
+---
+
+## 🔑 Authentication Patterns
+
+### 81. How Do You Implement JWT Authentication Flow?
+
+1. User logs in → API returns `accessToken` + `refreshToken`
+2. Store both in `flutter_secure_storage`
+3. Attach `accessToken` to every request via Dio interceptor
+4. On 401 → call refresh endpoint with `refreshToken`
+5. Update stored tokens → retry original request
+6. On refresh failure → logout user
+
+---
+
+### 82. How Do You Implement Google Sign-In?
+
+```dart
+final googleSignIn = GoogleSignIn();
+final account = await googleSignIn.signIn();
+final auth = await account!.authentication;
+
+// Sign in to Firebase with Google credential
+final credential = GoogleAuthProvider.credential(
+  accessToken: auth.accessToken,
+  idToken: auth.idToken,
+);
+await FirebaseAuth.instance.signInWithCredential(credential);
+```
+
+---
+
+## 📊 Data Visualization
+
+### 83. What Packages Do You Use for Charts in Flutter?
+
+- `fl_chart` — highly customizable, supports line, bar, pie, radar charts
+- `syncfusion_flutter_charts` — feature-rich, enterprise-grade
+- `charts_flutter` — Google's chart library (now community-maintained)
+- `d3_flutter` — D3-inspired charts
+
+```dart
+// fl_chart pie chart example
+PieChart(PieChartData(sections: [
+  PieChartSectionData(value: 40, title: '40%', color: Colors.blue),
+  PieChartSectionData(value: 60, title: '60%', color: Colors.red),
+]))
+```
+
+---
+
+## 🔄 Code Architecture Patterns
+
+### 84. What is the Difference Between `Repository` and `DataSource`?
+
+| | `DataSource` | `Repository` |
+|---|---|---|
+| Responsibility | Single data source (API or DB) | Combines multiple data sources |
+| Abstraction | Concrete | Abstract interface |
+| Used by | Repository | Use-cases / ViewModel |
+
+```
+UseCase → Repository (abstract) → RemoteDataSource + LocalDataSource
+```
+
+---
+
+### 85. What is `Either` Type in Functional Dart?
+
+`Either<Left, Right>` represents a value of one of two types — commonly `Either<Failure, Success>` for error handling without exceptions. Used with `dartz` package.
+
+```dart
+Future<Either<Failure, User>> getUser(String id) async {
+  try {
+    final user = await api.getUser(id);
+    return Right(user);
+  } catch (e) {
+    return Left(ServerFailure(e.toString()));
+  }
+}
+
+// Usage
+final result = await getUser('1');
+result.fold(
+  (failure) => showError(failure.message),
+  (user) => showUser(user),
+);
+```
+
+---
+
+### 86. What is `Option` Type in Functional Dart?
+
+`Option<T>` (from `dartz`) represents a value that may or may not exist — a type-safe alternative to nullable types.
+
+```dart
+Option<User> findUser(String id) {
+  final user = users[id];
+  return user != null ? Some(user) : None();
+}
+```
+
+---
+
+## 🧪 Advanced Testing
+
+### 87. What is Golden Test in Flutter?
+
+Golden tests compare widget screenshots against stored reference images ("golden files"). Any pixel difference fails the test — useful for preventing unintended UI changes.
+
+```dart
+testWidgets('MyButton golden test', (tester) async {
+  await tester.pumpWidget(MaterialApp(home: MyButton()));
+  await expectLater(find.byType(MyButton), matchesGoldenFile('my_button.png'));
+});
+```
+
+---
+
+### 88. How Do You Test Navigation in Flutter?
+
+```dart
+testWidgets('navigates to detail on tap', (tester) async {
+  await tester.pumpWidget(MaterialApp(
+    routes: {'/detail': (_) => DetailScreen()},
+    home: HomeScreen(),
+  ));
+
+  await tester.tap(find.text('Go to Detail'));
+  await tester.pumpAndSettle();
+
+  expect(find.byType(DetailScreen), findsOneWidget);
+});
+```
+
+---
+
+### 89. What is `pumpAndSettle` vs `pump` in Widget Tests?
+
+| | `pump()` | `pumpAndSettle()` |
+|---|---|---|
+| Advances frames | Once (or by duration) | Repeatedly until stable |
+| Use case | Control exact timing | Wait for animations/async to complete |
+
+---
+
+## 🌐 Offline-First Architecture
+
+### 90. What is an Offline-First App?
+
+An offline-first app works fully without internet — data is stored locally first, synced to the server when online.
+
+Key strategies:
+- Local DB as single source of truth
+- Write to local DB first, sync in background
+- Conflict resolution strategy for concurrent edits
+- Show cached data instantly, refresh in background (stale-while-revalidate)
+
+---
+
+### 91. How Do You Implement Stale-While-Revalidate?
+
+```dart
+Stream<User> getUser(String id) async* {
+  // 1. Emit cached data immediately
+  final cached = await localDb.getUser(id);
+  if (cached != null) yield cached;
+
+  // 2. Fetch fresh data from network
+  try {
+    final fresh = await api.getUser(id);
+    await localDb.saveUser(fresh);
+    yield fresh;
+  } catch (_) {
+    // Network failed — cached data already shown
+  }
+}
+```
+
+---
+
+## 🔢 Miscellaneous
+
+### 92. What is `MediaQuery.removePadding`?
+
+Removes inherited padding from `MediaQuery` — useful when embedding a `ListView` inside a `CustomScrollView` that already handles its own insets.
+
+```dart
+MediaQuery.removePadding(
+  context: context,
+  removeTop: true,
+  child: ListView(...),
+)
+```
+
+---
+
+### 93. What is `WillPopScope` / `PopScope`?
+
+Intercepts the back button/gesture to run custom logic before popping the route. `WillPopScope` is deprecated in Flutter 3.12+ — use `PopScope`.
+
+```dart
+PopScope(
+  canPop: false,
+  onPopInvoked: (didPop) async {
+    if (didPop) return;
+    final shouldPop = await showExitDialog(context);
+    if (shouldPop) Navigator.of(context).pop();
+  },
+  child: Scaffold(...),
+)
+```
+
+---
+
+### 94. What is `Overlay` in Flutter?
+
+`Overlay` is a stack of entries (like floating widgets) rendered above all other content. Used for tooltips, dropdowns, loading spinners, and custom popups.
+
+```dart
+OverlayEntry entry = OverlayEntry(
+  builder: (context) => Positioned(
+    top: 100, left: 50,
+    child: Material(child: Text("Floating!")),
+  ),
+);
+
+Overlay.of(context).insert(entry);
+// Later: entry.remove();
+```
+
+---
+
+### 95. What is `IntrinsicHeight` and `IntrinsicWidth`?
+
+These force a widget to size itself based on its child's intrinsic dimensions — useful for making `Row` children equal height.
+
+```dart
+IntrinsicHeight(
+  child: Row(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Container(color: Colors.red, child: Text("Short")),
+      Container(color: Colors.blue, child: Text("Much\nLonger\nText")),
+    ],
+  ),
+)
+```
+
+> Use sparingly — they're expensive because they require a double layout pass.
+
+---
+
+### 96. What is `PhysicalModel` and `Material` elevation?
+
+`PhysicalModel` and `Material` both add shadows and elevation, but:
+- `Material` integrates with Material Design theming and ink splash effects
+- `PhysicalModel` is a lower-level widget for custom shapes with shadows
+
+```dart
+Material(
+  elevation: 8,
+  borderRadius: BorderRadius.circular(12),
+  child: Padding(padding: EdgeInsets.all(16), child: Text("Card")),
+)
+```
+
+---
+
+### 97. What is `SelectionArea` in Flutter?
+
+`SelectionArea` (Flutter 3.3+) enables text selection across an entire subtree — previously only `SelectableText` supported selection.
+
+```dart
+SelectionArea(
+  child: Column(children: [
+    Text("You can select this"),
+    Text("And this too"),
+  ]),
+)
+```
+
+---
+
+### 98. What is `TextSpan` and `RichText`?
+
+`RichText` displays text with mixed styles using `TextSpan` — for inline bold, color, links, or icons within a single text block.
+
+```dart
+RichText(
+  text: TextSpan(
+    style: TextStyle(color: Colors.black),
+    children: [
+      TextSpan(text: "Hello "),
+      TextSpan(text: "Flutter", style: TextStyle(fontWeight: FontWeight.bold, color: Colors.blue)),
+      TextSpan(text: "!"),
+    ],
+  ),
+)
+```
+
+---
+
+### 99. What is `SliverPersistentHeader` and When Do You Use It?
+
+`SliverPersistentHeader` creates a sticky or pinned header in a `CustomScrollView` — like a section header that stays visible while scrolling through its section.
+
+```dart
+SliverPersistentHeader(
+  pinned: true,
+  delegate: MySliverHeaderDelegate(
+    minHeight: 60, maxHeight: 120,
+    child: Container(color: Colors.blue, child: Text("Sticky Header")),
+  ),
+)
+```
+
+---
+
+### 100. What is `dart:developer` and How Is It Useful?
+
+`dart:developer` provides development-time tools:
+- `log()` — structured logging with name, level, and time
+- `debugger()` — programmatic breakpoint
+- `Timeline` — custom performance tracing in DevTools
+- `ServiceExtension` — register custom DevTools extensions
+
+```dart
+import 'dart:developer';
+
+log('User loaded', name: 'UserService', level: 800);
+Timeline.startSync('Heavy Computation');
+// ... heavy work ...
+Timeline.finishSync();
+```
+
+---
